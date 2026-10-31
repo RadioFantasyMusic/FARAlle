@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radio Player</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Syncopate:wght@700&family=Orbitron:wght@900&display=swap');
+
+        * { 
+            box-sizing: border-box; 
+            margin: 0; 
+            padding: 0; 
+            user-select: none; 
+            -webkit-user-select: none; 
+            -moz-user-select: none; 
+            -ms-user-select: none; 
+        }
+        
+        body { 
+            background: transparent; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            height: 100vh; 
+            overflow: hidden; 
+            position: relative;
+        }
+
+        /* ANIMAZIONE BORDO ARCOBALENO */
+        @keyframes rainbowBorder {
+            0%   { border-color: #ff0000; box-shadow: 0 0 15px #ff0000, 0 0 35px #ff0000, 0 0 75px rgba(255, 0, 0, 0.8), inset 0 0 20px rgba(255, 0, 0, 0.5); }
+            17%  { border-color: #ff00ff; box-shadow: 0 0 15px #ff00ff, 0 0 35px #ff00ff, 0 0 75px rgba(255, 0, 255, 0.8), inset 0 0 20px rgba(255, 0, 255, 0.5); }
+            33%  { border-color: #0000ff; box-shadow: 0 0 15px #0000ff, 0 0 35px #0000ff, 0 0 75px rgba(0, 0, 255, 0.8), inset 0 0 20px rgba(0, 0, 255, 0.5); }
+            50%  { border-color: #00ffff; box-shadow: 0 0 15px #00ffff, 0 0 35px #00ffff, 0 0 75px rgba(0, 255, 255, 0.8), inset 0 0 20px rgba(0, 255, 255, 0.6); }
+            67%  { border-color: #00ff00; box-shadow: 0 0 15px #00ff00, 0 0 35px #00ff00, 0 0 75px rgba(0, 255, 0, 0.8), inset 0 0 20px rgba(0, 255, 0, 0.5); }
+            83%  { border-color: #ffff00; box-shadow: 0 0 15px #ffff00, 0 0 35px #ffff00, 0 0 75px rgba(255, 255, 0, 0.8), inset 0 0 20px rgba(255, 255, 0, 0.5); }
+            100% { border-color: #ff0000; box-shadow: 0 0 15px #ff0000, 0 0 35px #ff0000, 0 0 75px rgba(255, 0, 0, 0.8), inset 0 0 20px rgba(255, 0, 0, 0.5); }
+        }
+
+        @keyframes rainbowEngineBorder {
+            0%   { border-color: #ff0000; box-shadow: 0 -5px 15px #ff0000, 0 -10px 25px rgba(255, 0, 0, 0.6); }
+            17%  { border-color: #ff00ff; box-shadow: 0 -5px 15px #ff00ff, 0 -10px 25px rgba(255, 0, 255, 0.6); }
+            33%  { border-color: #0000ff; box-shadow: 0 -5px 15px #0000ff, 0 -10px 25px rgba(0, 0, 255, 0.6); }
+            50%  { border-color: #00ffff; box-shadow: 0 -5px 15px #00ffff, 0 -10px 25px rgba(0, 255, 255, 0.6); }
+            67%  { border-color: #00ff00; box-shadow: 0 -5px 15px #00ff00, 0 -10px 25px rgba(0, 255, 0, 0.6); }
+            83%  { border-color: #ffff00; box-shadow: 0 -5px 15px #ffff00, 0 -10px 25px rgba(255, 255, 0, 0.6); }
+            100% { border-color: #ff0000; box-shadow: 0 -5px 15px #ff0000, 0 -10px 25px rgba(255, 0, 0, 0.6); }
+        }
+
+        #butterflies-container {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 999;
+            overflow: hidden;
+        }
+
+        .butterfly {
+            position: absolute;
+            font-size: 26px;
+            animation: floatNote 0.5s infinite alternate ease-in-out;
+            user-select: none;
+            will-change: transform, left, top;
+        }
+
+        .bf-pink   { filter: drop-shadow(0 0 8px #ff00ff) drop-shadow(0 0 15px #ff66ff); }
+        .bf-cyan   { filter: drop-shadow(0 0 8px #00ffff) drop-shadow(0 0 15px #80ffff); }
+        .bf-gold   { filter: drop-shadow(0 0 8px #ffcc00) drop-shadow(0 0 15px #ffff66); }
+        .bf-green  { filter: drop-shadow(0 0 8px #00ff66) drop-shadow(0 0 15px #66ff99); }
+        .bf-red    { filter: drop-shadow(0 0 8px #ff0055) drop-shadow(0 0 15px #ff6688); }
+
+        @keyframes floatNote {
+            0%   { transform: scale(1) rotate(-8deg) translateY(0px); }
+            100% { transform: scale(1.15) rotate(12deg) translateY(-8px); }
+        }
+
+        .stage-container {
+            position: relative;
+            width: 920px;
+            height: 500px;
+            background: #0a0515;
+            border: 14px solid #ff0000;
+            border-radius: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            animation: rainbowBorder 6s linear infinite;
+        }
+
+        .speaker-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 120px;
+            align-items: center;
+        }
+
+        .side-label {
+            font-family: 'Orbitron', sans-serif;
+            color: #00ffff;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px #00ffff, 0 0 20px #00ffff;
+            margin-bottom: 2px;
+        }
+
+        .woofer {
+            width: 100px; 
+            height: 100px;
+            background: radial-gradient(circle, #222 60%, #444 80%, #111 100%);
+            border: 4px solid #1a1a1a;
+            border-radius: 50%;
+            position: relative;
+            box-shadow: 0 0 15px rgba(0,0,0,0.9), inset 0 0 8px rgba(0,0,0,0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: visible;
+        }
+
+        .woofer-surround {
+            width: 88px;
+            height: 88px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #151515 65%, #2a2a2a 85%, #0a0a0a 100%);
+            box-shadow: inset 0 0 6px #000, 0 0 4px #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .woofer-cone {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: 
+                repeating-radial-gradient(circle at center, #181818 0px, #0d0d0d 2px, #222 4px),
+                radial-gradient(circle, #2a2a2a 0%, #111 70%, #050505 100%);
+            border: 1px solid #333;
+            box-shadow: inset 0 0 12px #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            will-change: transform, box-shadow;
+            transform-origin: center center;
+        }
+
+        .woofer-cap {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #555 0%, #111 60%, #000 100%);
+            border: 1px solid #222;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.9);
+        }
+
+        .woofer-grid {
+            position: absolute;
+            top: 0; left: 0; 
+            width: 100%; height: 100%;
+            border-radius: 50%;
+            pointer-events: none;
+            background-image: 
+                radial-gradient(rgba(200, 200, 200, 0.15) 18%, transparent 20%),
+                radial-gradient(rgba(0, 0, 0, 0.8) 18%, transparent 20%);
+            background-size: 5px 5px;
+            background-position: 0 0, 2.5px 2.5px;
+            box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.9), 0 0 2px rgba(255, 255, 255, 0.2);
+            z-index: 5;
+        }
+
+        .screw {
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            background: radial-gradient(circle, #e6e6e6 30%, #777 70%, #333 100%);
+            border-radius: 50%;
+            box-shadow: 0 1px 2px #000;
+            z-index: 6;
+        }
+
+        .screw::after {
+            content: '';
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 2px; height: 2px;
+            background: #111;
+            border-radius: 50%;
+        }
+
+        .screw-top { top: 2px; }
+        .screw-bottom { bottom: 2px; }
+        .screw-left { left: 2px; }
+        .screw-right { right: 2px; }
+
+        .center-matrix {
+            position: relative;
+            flex-grow: 1;
+            height: 470px;
+            margin: 0 10px;
+            background: linear-gradient(180deg, #050010 0%, #200040 50%, #050010 100%);
+            border: 9px solid #00ffff;
+            border-radius: 14px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            box-shadow: 
+                0 0 10px #00ffff,
+                0 0 25px rgba(0, 255, 255, 0.8),
+                inset 0 0 15px rgba(0, 255, 255, 0.6);
+        }
+
+        .center-matrix::before {
+            content: "";
+            position: absolute;
+            width: 100%; height: 100%;
+            top: 0; left: 0;
+            background-image: 
+                linear-gradient(rgba(0, 255, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 255, 0.05) 1px, transparent 1px);
+            background-size: 20px 20px;
+            z-index: 1;
+        }
+
+        .info-panels-top {
+            position: absolute;
+            top: 8px;
+            width: 96%;
+            display: flex;
+            justify-content: space-between;
+            z-index: 20;
+            gap: 6px;
+        }
+
+        .widget-box {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.85);
+            border: 2px solid #ff00ff;
+            border-radius: 8px;
+            padding: 4px 6px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 9px;
+            color: #ff66ff;
+            text-align: center;
+            box-shadow: 0 0 8px rgba(255, 0, 255, 0.6);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .widget-box span {
+            color: #00ffff;
+            font-weight: bold;
+        }
+
+        .promo-container {
+            position: absolute;
+            top: 38px;
+            left: 0;
+            width: 100%;
+            height: 215px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2;
+            overflow: hidden;
+        }
+
+        .promo-cover {
+            width: 205px;
+            height: 205px;
+            object-fit: cover;
+            border-radius: 12px;
+            border: 3px solid #00ffff;
+            box-shadow: 0 0 15px #00ffff, 0 0 25px rgba(0, 255, 255, 0.6);
+            z-index: 2;
+            display: block;
+            opacity: 1;
+        }
+
+        .engine-box {
+            width: 100%;
+            height: 195px;
+            z-index: 10;
+            background: rgba(5, 0, 10, 0.95);
+            border-top: 9px solid #ff0000;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 5px;
+            font-family: 'Orbitron', sans-serif;
+            animation: rainbowEngineBorder 6s linear infinite;
+        }
+
+        .rbow { 
+            background: linear-gradient(to right, #ff00ff, #00ffff, #ffff00, #ff00ff); 
+            -webkit-background-clip: text; 
+            color: transparent; 
+            animation: rainbow 3s linear infinite; 
+            font-weight: bold; 
+            background-size: 200% auto; 
+        }
+
+        @keyframes rainbow { to { background-position: 200% center; } }
+
+        .top-controls-box { 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            width: 96%; 
+            padding: 4px 14px; 
+            margin-bottom: 4px; 
+            background: rgba(0, 0, 0, 0.9); 
+            border: 4px solid #bf00ff;
+            border-radius: 12px; 
+            box-shadow: 
+                0 0 8px #bf00ff,
+                0 0 15px rgba(191, 0, 255, 0.6),
+                inset 0 0 8px rgba(191, 0, 255, 0.4);
+        }
+
+        .neon-btn { 
+            width: 30px; 
+            height: 30px; 
+            border-radius: 50%; 
+            border: 2px solid white; 
+            cursor: pointer;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 11px;
+            font-weight: bold;
+            color: #fff;
+            transition: transform 0.1s ease;
+        }
+
+        .neon-btn:active {
+            transform: scale(0.9);
+        }
+
+        .play-color { 
+            background: #00ff66; 
+            box-shadow: 0 0 12px #00ff66, 0 0 20px #00ff66; 
+        }
+        
+        .stop-color { 
+            background: #ff0055; 
+            box-shadow: 0 0 12px #ff0055, 0 0 20px #ff0055; 
+        }
+
+        #volume-slider { 
+            -webkit-appearance: none; 
+            width: 110px; 
+            height: 6px; 
+            border-radius: 5px; 
+            background: linear-gradient(to right, #bf00ff, #00ffff); 
+            outline: none; 
+        }
+
+        #volume-slider::-webkit-slider-thumb { 
+            -webkit-appearance: none; 
+            width: 14px; 
+            height: 14px; 
+            border-radius: 50%; 
+            background: #fff; 
+            cursor: pointer; 
+            box-shadow: 0 0 8px #00ffff; 
+        }
+
+        .song-marquee { 
+            width: 96%; 
+            background: rgba(0,0,0,0.85); 
+            padding: 2px 0; 
+            margin-bottom: 4px; 
+            border-radius: 8px; 
+            border: 4px solid #00ffff;
+            font-size: 11px;
+            box-shadow: 
+                0 0 8px #00ffff,
+                0 0 18px rgba(0, 255, 255, 0.6);
+        }
+
+        .visualizer-wrapper { 
+            width: 96%; 
+            height: 32px; 
+            background: rgba(0,0,0,0.9); 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            padding: 0 10px;
+            border: 3px solid #bf00ff;
+            border-radius: 8px;
+            box-shadow: 0 0 8px #bf00ff;
+            color: #00ffff;
+            font-size: 10px;
+            letter-spacing: 1px;
+        }
+
+        .listeners-tag {
+            color: #00ff66;
+            font-weight: bold;
+            text-shadow: 0 0 6px #00ff66;
+        }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+<div id="butterflies-container"></div>
+
+<div class="stage-container">
+    <div class="speaker-stack">
+        <div class="side-label">GO TO MUSIC</div>
+        <div class="woofer"><div class="screw screw-top"></div><div class="screw screw-bottom"></div><div class="screw screw-left"></div><div class="screw screw-right"></div><div class="woofer-surround"><div class="woofer-cone"><div class="woofer-cap"></div></div></div><div class="woofer-grid"></div></div>
+        <div class="woofer"><div class="screw screw-top"></div><div class="screw screw-bottom"></div><div class="screw screw-left"></div><div class="screw screw-right"></div><div class="woofer-surround"><div class="woofer-cone"><div class="woofer-cap"></div></div></div><div class="woofer-grid"></div></div>
+        <div class="woofer"><div class="screw screw-top"></div><div class="screw screw-bottom"></div><div class="screw screw-left"></div><div class="screw screw-right"></div><div class="woofer-surround"><div class="woofer-cone"><div class="woofer-cap"></div></div></div><div class="woofer-grid"></div></div>
+    </div>
+
+    <div class="center-matrix">
+        <div class="info-panels-top">
+            <div class="widget-box">📅 <span id="datetime-text">--/--/---- --:--:--</span></div>
+            <div class="widget-box">METEO: <span id="meteo-text">Italia ☀️ 18°C</span></div>
+            <div class="widget-box">OROSCOPO: <span id="oroscopo-text">Scorpione: Fascino e mistero nel tuo cammino. 🔮</span></div>
+        </div>
+
+        <div class="promo-container">
+            <img id="radio-cover" class="promo-cover" alt="Cover" src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=500&auto=format&fit=crop">
+        </div>
+        
+        <div class="engine-box">
+            <div class="top-controls-box">
+                <button class="neon-btn play-color" onclick="playRadio()" title="Play">▶</button>
+                <button class="neon-btn stop-color" onclick="stopRadio()" title="Stop">■</button>
+                <input type="range" id="volume-slider" min="0" max="1" step="0.01" value="0.8" oninput="setVolume(this.value)">
+            </div>
+
+            <div class="song-marquee">
+                <marquee behavior="scroll" direction="left" scrollamount="4">
+                    <span id="title-gambe" class="rbow">ON AIR DJ ANGELO</span>
+                </marquee>
+            </div>
+
+            <div class="visualizer-wrapper">
+                <span id="status-text">STATO: IN ATTESA</span>
+                <span class="listeners-tag">👥 Ascoltatori: <span id="listeners-count">0</span></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="speaker-stack">
+        <div class="side-label">GO TO MUSIC</div>
+        <div class="woofer"><div class="screw screw-top"></div><div class="screw screw-bottom"></div><div class="screw screw-left"></div><div class="screw screw-right"></div><div class="woofer-surround"><div class="woofer-cone"><div class="woofer-cap"></div></div></div><div class="woofer-grid"></div></div>
+        <div class="woofer"><div class="screw screw-top"></div><div class="screw screw-bottom"></div><div class="screw screw-left"></div><div class="screw screw-right"></div><div class="woofer-surround"><div class="woofer-cone"><div class="woofer-cap"></div></div></div><div class="woofer-grid"></div></div>
+        <div class="woofer"><div class="screw screw-top"></div><div class="screw screw-bottom"></div><div class="screw screw-left"></div><div class="screw screw-right"></div><div class="woofer-surround"><div class="woofer-cone"><div class="woofer-cap"></div></div></div><div class="woofer-grid"></div></div>
+    </div>
+</div>
+
+<audio id="my-radio" crossorigin="anonymous" preload="auto">
+    <source src="https://sp4.server89.com:7027/stream" type="audio/mpeg">
+</audio>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    function updateClock() {
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        const timeStr = now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        $('#datetime-text').text(`${dateStr} ${timeStr}`);
+    }
+
+    function spawnButterflies(num) {
+        const container = $('#butterflies-container');
+        const colors = ['bf-pink', 'bf-cyan', 'bf-gold', 'bf-green', 'bf-red'];
+        const notes = ['🎵', '🎶', '♩', '♪'];
+        for(let i = 0; i < num; i++) {
+            const noteChar = notes[Math.floor(Math.random() * notes.length)];
+            const bf = $('<div class="butterfly">' + noteChar + '</div>');
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            const size = Math.floor(Math.random() * 10) + 20;
+            bf.addClass(color).css({'font-size': size + 'px'});
+            container.append(bf);
+            animateButterfly(bf);
+        }
+    }
+
+    function animateButterfly(el) {
+        const startX = Math.random() * window.innerWidth;
+        const startY = Math.random() * window.innerHeight;
+        const endX = Math.random() * window.innerWidth;
+        const endY = Math.random() * window.innerHeight;
+        const duration = Math.random() * 5000 + 4000;
+        
+        $(el).css({left: startX + 'px', top: startY + 'px'});
+        $(el).animate({left: endX + 'px', top: endY + 'px'}, duration, 'linear', function() {
+            animateButterfly(el);
+        });
+    }
+
+    let audio = document.getElementById('my-radio');
+    let isPlaying = false;
+
+    function playRadio() {
+        $('#status-text').text("CONNESSIONE...");
+        audio.src = "https://sp4.server89.com:7027/stream?_t=" + Date.now();
+        audio.load();
+        
+        audio.play().then(() => {
+            isPlaying = true;
+            $('#status-text').text("IN DIRETTA 🎵");
+            requestAnimationFrame(updateWoofers);
+        }).catch(err => {
+            console.error(err);
+            $('#status-text').text("ERRORE FLUSSO");
+        });
+    }
+
+    function stopRadio() {
+        audio.pause();
+        audio.src = "";
+        isPlaying = false;
+        $('#status-text').text("STATO: FERMO");
+        
+        $('.woofer-cone').css({
+            'transform': 'scale(1)',
+            'box-shadow': 'inset 0 0 12px #000'
+        });
+    }
+
+    function setVolume(val) {
+        audio.volume = val;
+    }
+
+    const oroscopiList = [
+        "Ariete: Energia stellare alle stelle! 🔥",
+        "Toro: Momento perfetto per nuovi inizi musicali. 🎶",
+        "Gemelli: Lasciati trasportare dal ritmo magico. 💫",
+        "Cancro: Emozioni profonde in arrivo oggi. 🌙",
+        "Leone: Brilla con la tua luce unica! 🦁",
+        "Vergine: Armonia e relax guidano la tua giornata. 🍃",
+        "Bilancia: Incontra nuove frequenze sonore positive. ⚖️",
+        "Scorpione: Fascino e mistero nel tuo cammino. 🔮",
+        "Sagittario: L'avventura musicale ti chiama! 🚀",
+        "Capricorno: Successo e costanza ti premiano. ⛰️",
+        "Acquario: Idee futuristiche e brani spaziali. 🛸",
+        "Pesci: Sogna in grande con questa colonna sonora. 🌊"
+    ];
+
+    function updateWidgets() {
+        let randomOroscopo = oroscopiList[Math.floor(Math.random() * oroscopiList.length)];
+        $('#oroscopo-text').text(randomOroscopo);
+    }
+
+    let defaultCover = "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=500&auto=format&fit=crop";
+    let lastFetchedTitle = "";
+
+    function cleanTitle(str) {
+        if (!str) return "";
+        return str
+            .replace(/[\(\[\{].*?[\)\]\}]/g, '')
+            .replace(/ft\..*$/i, '')
+            .replace(/feat\..*$/i, '')
+            .replace(/OFFICIAL VIDEO/i, '')
+            .replace(/OFFICIAL AUDIO/i, '')
+            .replace(/LYRIC VIDEO/i, '')
+            .trim();
+    }
+
+    function fetchCoverArt(query) {
+        let cleaned = cleanTitle(query);
+        if (!cleaned || cleaned === "GO TO MUSIC" || cleaned === "ON AIR DJ ANGELO") {
+            updateCoverImage(defaultCover);
+            return;
+        }
+
+        if (cleaned === lastFetchedTitle) return;
+        lastFetchedTitle = cleaned;
+
+        let itunesUrl = 'https://itunes.apple.com/search?term=' + encodeURIComponent(cleaned) + '&media=music&limit=1';
+
+        $.ajax({
+            url: itunesUrl,
+            dataType: 'jsonp',
+            timeout: 3000,
+            success: function(data) {
+                if (data && data.results && data.results.length > 0 && data.results[0].artworkUrl100) {
+                    let img = data.results[0].artworkUrl100.replace('100x100bb', '600x600bb');
+                    updateCoverImage(img);
+                } else {
+                    fetchFallbackCover(cleaned);
+                }
+            },
+            error: function() {
+                fetchFallbackCover(cleaned);
+            }
+        });
+    }
+
+    function fetchFallbackCover(searchTerm) {
+        let deezerUrl = 'https://api.deezer.com/search?q=' + encodeURIComponent(searchTerm) + '&output=jsonp';
+        $.ajax({
+            url: deezerUrl,
+            dataType: 'jsonp',
+            timeout: 3000,
+            success: function(data) {
+                if (data && data.data && data.data.length > 0 && data.data[0].album && data.data[0].album.cover_big) {
+                    updateCoverImage(data.data[0].album.cover_big);
+                } else {
+                    updateCoverImage(defaultCover);
+                }
+            },
+            error: function() {
+                updateCoverImage(defaultCover);
+            }
+        });
+    }
+
+    function updateCoverImage(imgUrl) {
+        let img = new Image();
+        img.onload = function() {
+            $('#radio-cover').fadeOut(150, function() {
+                $(this).attr('src', imgUrl).fadeIn(300);
+            });
+        };
+        img.onerror = function() {
+            $('#radio-cover').attr('src', defaultCover);
+        };
+        img.src = imgUrl;
+    }
+
+    function updateServerStats() {
+        let targetUrl = 'https://sp4.server89.com:7027/stats?sid=1&json=1';
+        
+        $.ajax({
+            url: targetUrl,
+            dataType: 'jsonp',
+            timeout: 2500,
+            success: function(data) {
+                processServerData(data);
+            },
+            error: function() {
+                let proxyUrl = 'https://api.allorigins.win/get?url=' + encodeURIComponent(targetUrl) + '&_=' + Date.now();
+                $.getJSON(proxyUrl, function(response) {
+                    try {
+                        let data = JSON.parse(response.contents);
+                        processServerData(data);
+                    } catch(e) {}
+                });
+            }
+        });
+    }
+
+    function processServerData(data) {
+        if (!data) return;
+        let currentTitle = "";
+        let listeners = 0;
+
+        if (data.listeners !== undefined) listeners = data.listeners;
+        else if (data.currentlisteners !== undefined) listeners = data.currentlisteners;
+        else if (data.uniquelisteners !== undefined) listeners = data.uniquelisteners;
+
+        if (data.title) currentTitle = data.title;
+        else if (data.songtitle) currentTitle = data.songtitle;
+        else if (data.streamtitle) currentTitle = data.streamtitle;
+        else if (data.artist && data.title) currentTitle = data.artist + " - " + data.title;
+        else if (data.song) currentTitle = data.song;
+
+        if (data.icestats && data.icestats.source) {
+            let source = Array.isArray(data.icestats.source) ? data.icestats.source[0] : data.icestats.source;
+            if (source.title) currentTitle = source.title;
+            if (source.listeners !== undefined) listeners = source.listeners;
+        }
+
+        if (!currentTitle || currentTitle.trim() === "") {
+            currentTitle = "GO TO MUSIC";
+        }
+
+        $('#listeners-count').text(listeners || "0");
+
+        if ($('#title-gambe').text() !== currentTitle) {
+            $('#title-gambe').text(currentTitle);
+            fetchCoverArt(currentTitle);
+        }
+    }
+
+    setInterval(updateServerStats, 3000);
+    setInterval(updateWidgets, 30000);
+    setInterval(updateClock, 1000);
+
+    function updateWoofers() {
+        if (!isPlaying) return;
+        
+        let bassFactor = 1.0 + Math.abs(Math.sin(Date.now() / 110)) * 0.32 + (Math.random() * 0.05);
+
+        $('.woofer-cone').css({
+            'transform': `scale(${bassFactor})`,
+            'box-shadow': `inset 0 0 ${12 * bassFactor}px #000, 0 0 ${16 * bassFactor}px rgba(0, 255, 255, 0.9)`
+        });
+
+        requestAnimationFrame(updateWoofers);
+    }
+
+    $(document).ready(function() {
+        spawnButterflies(6);
+        updateServerStats();
+        updateWidgets();
+        updateClock();
+    });
+</script>
+
+</body>
+</html>
