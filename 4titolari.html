@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Box Orizzontali Titolari + Glitter Oro + Audio + Ascolti</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: transparent;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+  }
+
+  /* Canvas effetto glitter oro tenue a tutto schermo senza bloccare i click */
+  #glitterCanvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 9990;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+  }
+
+  #glitterCanvas.active {
+    opacity: 1;
+  }
+
+  /* Contenitore principale posizionato a sinistra, abbassato leggermente */
+  .top-left-wrapper {
+    position: fixed;
+    top: 80px;
+    left: 15px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    z-index: 9999;
+  }
+
+  /* Barra con i 4 box allineati uno accanto all'altro */
+  .boxes-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* Singolo Box orizzontale (90px x 45px, border-radius 20px) - Pastello Arcobaleno */
+  .name-box,
+  .glitter-box,
+  .audio-box {
+    position: relative;
+    width: 90px;
+    height: 45px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #ffd1dc 0%, #ffe5b4 22%, #fffacd 45%, #c1f0c1 68%, #bae1ff 85%, #e0c3fc 100%);
+    border: 1.5px solid #e6d5b8;
+    box-shadow: 0 0 10px rgba(235, 200, 120, 0.35), inset 0 0 8px rgba(255, 255, 255, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  }
+
+  /* Box Glitter posizionato in alto a destra dello script */
+  .glitter-box {
+    position: fixed;
+    top: 80px;
+    right: 15px;
+    z-index: 9999;
+  }
+
+  /* Box Audio posizionato accanto al box Glitter in alto a destra */
+  .audio-box {
+    position: fixed;
+    top: 80px;
+    right: 115px;
+    z-index: 9999;
+  }
+
+  .name-box:hover,
+  .name-box.active-box,
+  .glitter-box:hover,
+  .glitter-box.glitter-active,
+  .audio-box:hover,
+  .audio-box.audio-active {
+    transform: translateY(-2px) scale(1.04);
+    box-shadow: 0 0 15px rgba(255, 230, 150, 0.85), inset 0 0 10px rgba(255, 255, 255, 0.8);
+    border-color: #ffffff;
+  }
+
+  .glitter-box.glitter-active {
+    box-shadow: 0 0 18px rgba(240, 200, 100, 0.95), inset 0 0 12px rgba(255, 248, 220, 0.85);
+    border-color: #fff3c4;
+  }
+
+  .audio-box.audio-active {
+    box-shadow: 0 0 18px rgba(120, 230, 170, 0.9), inset 0 0 12px rgba(255, 255, 255, 0.7);
+    border-color: #a8ffca;
+  }
+
+  /* Testo scuro per contrasto su sfondo pastello */
+  .box-text {
+    position: relative;
+    z-index: 2;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: #3a2f44;
+    text-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+    user-select: none;
+  }
+
+  /* Box ascolti in basso a destra - Pastello Arcobaleno */
+  .listeners-box {
+    position: fixed;
+    bottom: 15px;
+    right: 15px;
+    padding: 0 18px;
+    min-width: 190px;
+    height: 45px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #ffd1dc 0%, #ffe5b4 22%, #fffacd 45%, #c1f0c1 68%, #bae1ff 85%, #e0c3fc 100%);
+    border: 1.5px solid #e6d5b8;
+    box-shadow: 0 0 10px rgba(235, 200, 120, 0.35), inset 0 0 8px rgba(255, 255, 255, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    z-index: 9999;
+    user-select: none;
+  }
+
+  .listeners-text {
+    position: relative;
+    z-index: 2;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    color: #3a2f44;
+    text-shadow: 0 0 6px rgba(255, 255, 255, 0.7);
+    white-space: nowrap;
+  }
+
+  .listeners-count-red {
+    color: #d62828;
+    font-weight: 800;
+    text-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+  }
+
+  /* Stelle glitterate oro tenue nei box */
+  .gold-star {
+    position: absolute;
+    z-index: 1;
+    color: #fff3c4;
+    text-shadow: 0 0 4px #ffffff, 0 0 8px #e6c25b;
+    pointer-events: none;
+    animation: twinkle var(--duration, 2.5s) infinite ease-in-out;
+    animation-delay: var(--delay, 0s);
+    opacity: 0.35;
+  }
+
+  @keyframes twinkle {
+    0%, 100% {
+      opacity: 0.25;
+      transform: scale(0.7) rotate(0deg);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.2) rotate(25deg);
+    }
+  }
+
+  /* Finestra che si apre direttamente sotto i box - Pastello Arcobaleno */
+  .dropdown-window {
+    position: relative;
+    width: 390px;
+    min-height: 190px;
+    padding: 20px 18px;
+    border-radius: 20px;
+    background: linear-gradient(145deg, #ffd1dc 0%, #ffe5b4 22%, #fffacd 45%, #c1f0c1 68%, #bae1ff 85%, #e0c3fc 100%);
+    border: 1.8px solid #e6d5b8;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25), 0 0 18px rgba(235, 200, 120, 0.4), inset 0 0 12px rgba(255, 255, 255, 0.55);
+    color: #3a2f44;
+    text-align: center;
+    overflow: hidden;
+
+    /* Stato chiuso */
+    opacity: 0;
+    transform: translateY(-10px) scaleY(0.95);
+    transform-origin: top center;
+    pointer-events: none;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+
+  .dropdown-window.open {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+    pointer-events: auto;
+  }
+
+  /* Pulsante chiusura X */
+  .close-btn {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1px solid #d4af37;
+    background: rgba(255, 255, 255, 0.55);
+    color: #3a2f44;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s, transform 0.2s;
+    z-index: 3;
+  }
+
+  .close-btn:hover {
+    background: rgba(255, 255, 255, 0.9);
+    transform: rotate(90deg);
+  }
+
+  .window-title {
+    position: relative;
+    z-index: 2;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    color: #3a2f44;
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
+  }
+
+  .window-divider {
+    position: relative;
+    z-index: 2;
+    height: 1px;
+    width: 75%;
+    margin: 0 auto 14px auto;
+    background: linear-gradient(90deg, transparent, #c9a227, transparent);
+  }
+
+  .window-content {
+    position: relative;
+    z-index: 2;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #3a2f44;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+  <!-- Elemento audio streaming nascosto -->
+  <audio id="radioStream" preload="none" src="https://sp4.server89.com:7028/stream"></audio>
+
+  <!-- Canvas per l'effetto glitter oro tenue -->
+  <canvas id="glitterCanvas"></canvas>
+
+  <div class="top-left-wrapper">
+    <!-- 4 Box allineati uno accanto all'altro a sinistra -->
+    <div class="boxes-row" id="boxesContainer">
+      <div class="name-box" data-name="Trilly">
+        <span class="box-text">Trilly</span>
+      </div>
+      <div class="name-box" data-name="Ferny">
+        <span class="box-text">Ferny</span>
+      </div>
+      <div class="name-box" data-name="Jaguaro">
+        <span class="box-text">Jaguaro</span>
+      </div>
+      <div class="name-box" data-name="Cico">
+        <span class="box-text">Cico</span>
+      </div>
+    </div>
+
+    <!-- Finestra che si apre sotto i box -->
+    <div class="dropdown-window" id="dropdownWindow">
+      <button class="close-btn" id="closeWindow" title="Chiudi">✕</button>
+      <h2 class="window-title" id="windowTitle">Nome</h2>
+      <div class="window-divider"></div>
+      <div class="window-content" id="windowBody">
+        Contenuto della scheda...
+      </div>
+    </div>
+  </div>
+
+  <!-- Box Audio posizionato accanto a Glitter in alto a destra -->
+  <div class="audio-box" id="audioToggleBtn" title="Attiva / Disattiva Audio">
+    <span class="box-text">Audio</span>
+  </div>
+
+  <!-- Box Glitter posizionato in alto a destra -->
+  <div class="glitter-box" id="glitterToggleBtn" title="Attiva / Disattiva Glitter Oro">
+    <span class="box-text">Glitter</span>
+  </div>
+
+  <!-- Box Ascoltatori in basso a destra -->
+  <div class="listeners-box" id="listenersBox">
+    <span class="listeners-text">Ci sono <span class="listeners-count-red" id="listenersCount">[35]</span> Ascoltatori</span>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const boxes = document.querySelectorAll(".name-box");
+      const audioToggleBtn = document.getElementById("audioToggleBtn");
+      const radioStream = document.getElementById("radioStream");
+      const glitterToggleBtn = document.getElementById("glitterToggleBtn");
+      const listenersBox = document.getElementById("listenersBox");
+      const listenersCountEl = document.getElementById("listenersCount");
+      const dropdownWindow = document.getElementById("dropdownWindow");
+      const windowTitle = document.getElementById("windowTitle");
+      const windowBody = document.getElementById("windowBody");
+      const closeWindowBtn = document.getElementById("closeWindow");
+
+      const starSymbols = ["✦", "★", "✧", "⋆"];
+      let currentOpenName = null;
+
+      // Testi personalizzabili per ciascun box
+      const profiles = {
+        "Jaguaro": "Benvenuti nello spazio di <strong>Jaguaro</strong>.<br>Musica, passione ed energia in diretta!",
+        "Ferny": "Benvenuti nello spazio di <strong>Ferny</strong>.<br>Emozioni, dediche e grande musica insieme.",
+        "Trilly": "Benvenuti nello spazio di <strong>Trilly</strong>.<br>Sorrisi, simpatia e le migliori selezioni musicali.",
+        "Cico": "Benvenuti nello spazio di <strong>Cico</strong>.<br>Ritmo, divertimento e compagnia ogni giorno!"
+      };
+
+      // Genera stelle oro tenue
+      function populateStars(element, count, maxWidth, maxHeight) {
+        for (let i = 0; i < count; i++) {
+          const star = document.createElement("span");
+          star.classList.add("gold-star");
+          star.textContent = starSymbols[Math.floor(Math.random() * starSymbols.length)];
+
+          const topPos = Math.floor(Math.random() * (maxHeight - 10)) + 2;
+          const leftPos = Math.floor(Math.random() * (maxWidth - 10)) + 2;
+          const size = (Math.random() * 5 + 6).toFixed(1);
+          const duration = (Math.random() * 2 + 1.5).toFixed(2);
+          const delay = (Math.random() * 2.5).toFixed(2);
+
+          star.style.top = `${topPos}px`;
+          star.style.left = `${leftPos}px`;
+          star.style.fontSize = `${size}px`;
+          star.style.setProperty("--duration", `${duration}s`);
+          star.style.setProperty("--delay", `${delay}s`);
+
+          element.appendChild(star);
+        }
+      }
+
+      // Popola stelle nei 4 box a sinistra e gestisce il click
+      boxes.forEach((box) => {
+        populateStars(box, 9, 90, 45);
+
+        box.addEventListener("click", () => {
+          const personName = box.getAttribute("data-name");
+
+          if (dropdownWindow.classList.contains("open") && currentOpenName === personName) {
+            closePanel();
+            return;
+          }
+
+          boxes.forEach(b => b.classList.remove("active-box"));
+          box.classList.add("active-box");
+
+          currentOpenName = personName;
+          windowTitle.textContent = personName;
+          windowBody.innerHTML = profiles[personName] || "";
+          dropdownWindow.classList.add("open");
+        });
+      });
+
+      // Popola stelle nei box Audio, Glitter, Ascoltatori e nella finestra
+      populateStars(audioToggleBtn, 9, 90, 45);
+      populateStars(glitterToggleBtn, 9, 90, 45);
+      populateStars(listenersBox, 12, 190, 45);
+      populateStars(dropdownWindow, 20, 390, 190);
+
+      function closePanel() {
+        dropdownWindow.classList.remove("open");
+        boxes.forEach(b => b.classList.remove("active-box"));
+        currentOpenName = null;
+      }
+
+      closeWindowBtn.addEventListener("click", closePanel);
+
+      /* --- GESTIONE AUDIO STREAMING --- */
+      let isAudioPlaying = false;
+      const streamUrl = "https://sp4.server89.com:7028/stream";
+
+      audioToggleBtn.addEventListener("click", () => {
+        if (!isAudioPlaying) {
+          radioStream.src = `${streamUrl}?t=${Date.now()}`;
+          radioStream.play().then(() => {
+            isAudioPlaying = true;
+            audioToggleBtn.classList.add("audio-active");
+          }).catch(() => {
+            isAudioPlaying = false;
+            audioToggleBtn.classList.remove("audio-active");
+          });
+        } else {
+          radioStream.pause();
+          radioStream.src = "";
+          isAudioPlaying = false;
+          audioToggleBtn.classList.remove("audio-active");
+        }
+      });
+
+      /* --- AGGIORNAMENTO ASCOLTI DA SHOUTCAST JSON --- */
+      const statsUrl = "https://sp4.server89.com:7028/stats?json=1";
+
+      async function fetchListeners() {
+        try {
+          const response = await fetch(statsUrl, { cache: "no-store" });
+          if (!response.ok) throw new Error("Errore rete");
+          const data = await response.json();
+          const currentListeners = data.currentlisteners ?? data.unique ?? 0;
+          listenersCountEl.textContent = `[${currentListeners}]`;
+        } catch (err) {
+          const cbName = "shoutcastCb_" + Date.now();
+          window[cbName] = function (data) {
+            const currentListeners = data && (data.currentlisteners ?? data.unique ?? 0);
+            listenersCountEl.textContent = `[${currentListeners}]`;
+            delete window[cbName];
+            if (script.parentNode) script.parentNode.removeChild(script);
+          };
+          const script = document.createElement("script");
+          script.src = `${statsUrl}&callback=${cbName}`;
+          script.onerror = () => {
+            delete window[cbName];
+            if (script.parentNode) script.parentNode.removeChild(script);
+          };
+          document.body.appendChild(script);
+        }
+      }
+
+      fetchListeners();
+      setInterval(fetchListeners, 15000);
+
+      /* --- GESTIONE EFFETTO GLITTER ORO TENUE --- */
+      const canvas = document.getElementById("glitterCanvas");
+      const ctx = canvas.getContext("2d");
+      let glitterActive = false;
+      let animationFrameId = null;
+      let glitterParticles = [];
+
+      const goldColors = [
+        "255, 244, 204", // champagne chiarissimo
+        "245, 222, 148", // oro tenue
+        "235, 204, 117", // oro delicato
+        "255, 236, 179"  // luce dorata
+      ];
+
+      function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+
+      function createGlitter(count) {
+        glitterParticles = [];
+        for (let i = 0; i < count; i++) {
+          glitterParticles.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            size: Math.random() * 2.8 + 1.0,
+            speedY: Math.random() * 0.45 + 0.15,
+            speedX: Math.random() * 0.3 - 0.15,
+            baseOpacity: Math.random() * 0.45 + 0.2,
+            twinklePhase: Math.random() * Math.PI * 2,
+            twinkleSpeed: Math.random() * 0.08 + 0.03,
+            color: goldColors[Math.floor(Math.random() * goldColors.length)],
+            isStar: Math.random() > 0.55
+          });
+        }
+      }
+
+      function drawSparkle(x, y, size, color, opacity) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = `rgba(${color}, ${opacity})`;
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = `rgba(245, 222, 148, ${opacity})`;
+        ctx.beginPath();
+        for (let i = 0; i < 4; i++) {
+          ctx.lineTo(0, -size * 2.2);
+          ctx.lineTo(size * 0.4, -size * 0.4);
+          ctx.rotate(Math.PI / 2);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function updateAndDrawGlitter() {
+        if (!glitterActive) return;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = 0; i < glitterParticles.length; i++) {
+          const p = glitterParticles[i];
+          p.twinklePhase += p.twinkleSpeed;
+          const opacity = Math.max(0.05, p.baseOpacity + Math.sin(p.twinklePhase) * 0.45);
+
+          if (p.isStar) {
+            drawSparkle(p.x, p.y, p.size, p.color, opacity);
+          } else {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(${p.color}, ${opacity})`;
+            ctx.shadowBlur = 6;
+            ctx.shadowColor = `rgba(255, 236, 179, ${opacity})`;
+            ctx.fill();
+          }
+
+          p.y += p.speedY;
+          p.x += p.speedX + Math.sin(p.y * 0.01) * 0.15;
+
+          if (p.y > canvas.height + 10) {
+            p.y = -10;
+            p.x = Math.random() * canvas.width;
+          }
+          if (p.x > canvas.width + 10) p.x = -10;
+          if (p.x < -10) p.x = canvas.width + 10;
+        }
+
+        animationFrameId = requestAnimationFrame(updateAndDrawGlitter);
+      }
+
+      glitterToggleBtn.addEventListener("click", () => {
+        glitterActive = !glitterActive;
+
+        if (glitterActive) {
+          glitterToggleBtn.classList.add("glitter-active");
+          canvas.classList.add("active");
+          if (glitterParticles.length === 0) {
+            createGlitter(110);
+          }
+          updateAndDrawGlitter();
+        } else {
+          glitterToggleBtn.classList.remove("glitter-active");
+          canvas.classList.remove("active");
+          cancelAnimationFrame(animationFrameId);
+          setTimeout(() => {
+            if (!glitterActive) ctx.clearRect(0, 0, canvas.width, canvas.height);
+          }, 500);
+        }
+      });
+    });
+  </script>
+</body>
+</html>
