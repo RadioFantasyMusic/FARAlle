@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GIF in alto a sinistra con neve e botti</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      min-height: 100vh;
+      background: transparent;
+      overflow-x: hidden;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    #gif-top-left {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 9999;
+      max-width: 180px;
+      height: auto;
+      pointer-events: none;
+    }
+
+    /* Quadrato trasparente in alto a destra: clicca per tutto lo sfondo */
+    #fireworks-box {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      width: 240px;
+      height: 240px;
+      z-index: 9999;
+      border-radius: 12px;
+      overflow: hidden;
+      background: transparent;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    #fireworks-box.fullscreen {
+      top: 0;
+      right: 0;
+      width: 100vw;
+      height: 100vh;
+      border-radius: 0;
+      background: transparent;
+    }
+
+    #fireworks-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #snow-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 9998;
+      pointer-events: none;
+      background: transparent;
+    }
+  </style>
+</head>
+<body>
+  <script>
+    (function () {
+      const gifUrl = "https://xatimg.com/image/y8mAms9gi4QH.gif";
+
+      // 1. GIF in alto a sinistra
+      const img = document.createElement("img");
+      img.id = "gif-top-left";
+      img.src = gifUrl;
+      img.alt = "Animazione GIF";
+      img.addEventListener("error", function () {
+        console.warn("Impossibile caricare la GIF dal link fornito:", gifUrl);
+      });
+
+      // 2. Canvas trasparente per la caduta neve
+      const canvas = document.createElement("canvas");
+      canvas.id = "snow-canvas";
+      const ctx = canvas.getContext("2d");
+
+      let width = (canvas.width = window.innerWidth);
+      let height = (canvas.height = window.innerHeight);
+
+      const flakeCount = 90;
+      const flakes = [];
+
+      function createFlake(startAtTop = false) {
+        return {
+          x: Math.random() * width,
+          y: startAtTop ? -10 : Math.random() * height,
+          radius: Math.random() * 3 + 1.5,
+          speedY: Math.random() * 1.4 + 0.6,
+          speedX: Math.random() * 0.8 - 0.4,
+          drift: Math.random() * Math.PI * 2,
+          opacity: Math.random() * 0.6 + 0.35
+        };
+      }
+
+      for (let i = 0; i < flakeCount; i++) {
+        flakes.push(createFlake(false));
+      }
+
+      function animateSnow() {
+        ctx.clearRect(0, 0, width, height);
+
+        for (let i = 0; i < flakes.length; i++) {
+          const f = flakes[i];
+          f.drift += 0.015;
+          f.y += f.speedY;
+          f.x += f.speedX + Math.sin(f.drift) * 0.4;
+
+          if (f.y > height + 10) {
+            flakes[i] = createFlake(true);
+          }
+          if (f.x > width + 10) f.x = -10;
+          if (f.x < -10) f.x = width + 10;
+
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
+          ctx.fill();
+        }
+
+        requestAnimationFrame(animateSnow);
+      }
+
+      // 3. Botti colorati in tutto il quadrato (trasparenti; clic = tutto lo sfondo)
+      const fwBox = document.createElement("div");
+      fwBox.id = "fireworks-box";
+      fwBox.title = "Clicca per espandere i botti su tutto lo sfondo";
+
+      const fwCanvas = document.createElement("canvas");
+      fwCanvas.id = "fireworks-canvas";
+      fwBox.appendChild(fwCanvas);
+
+      const fwCtx = fwCanvas.getContext("2d");
+      const particles = [];
+      const flashes = [];
+      const colors = [
+        "#ff2e2e", "#ffb703", "#00f5d4",
+        "#00bbf9", "#d90429", "#ff4da6", "#b5179e", "#ffffff"
+      ];
+
+      let isFullscreen = false;
+
+      function resizeFireworksCanvas() {
+        const rect = fwBox.getBoundingClientRect();
+        fwCanvas.width = Math.max(1, Math.floor(rect.width));
+        fwCanvas.height = Math.max(1, Math.floor(rect.height));
+      }
+
+      // Crea un botto (esplosione radiale + scintille + lampo)
+      function spawnBotto(customX, customY) {
+        const w = fwCanvas.width;
+        const h = fwCanvas.height;
+        const marginX = w * 0.16;
+        const marginY = h * 0.16;
+
+        const x = typeof customX === "number"
+          ? customX
+          : Math.random() * Math.max(10, w - marginX * 2) + marginX;
+        const y = typeof customY === "number"
+          ? customY
+          : Math.random() * Math.max(10, h - marginY * 2) + marginY;
+
+        const mainColor = colors[Math.floor(Math.random() * colors.length)];
+        const secondColor = colors[Math.floor(Math.random() * colors.length)];
+        const count = isFullscreen ? 95 : 68;
+        const maxSpeed = isFullscreen ? 6.2 : 3.8;
+
+        // Lampo del botto
+        flashes.push({
+          x: x,
+          y: y,
+          radius: isFullscreen ? 52 : 34,
+          alpha: 0.75,
+          color: mainColor
+        });
+
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+          const speed = Math.random() * maxSpeed + (isFullscreen ? 1.6 : 1.0);
+          const isSpark = Math.random() < 0.25;
+
+          particles.push({
+            x: x,
+            y: y,
+            prevX: x,
+            prevY: y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            alpha: 1,
+            decay: Math.random() * 0.014 + 0.012,
+            color: Math.random() < 0.7 ? mainColor : secondColor,
+            radius: isSpark ? Math.random() * 1.4 + 0.8 : Math.random() * 2.6 + 1.5,
+            isSpark: isSpark
+          });
+        }
+      }
+
+      function animateFireworks() {
+        fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+
+        // Lampi iniziali dei botti
+        for (let i = flashes.length - 1; i >= 0; i--) {
+          const fl = flashes[i];
+          const grad = fwCtx.createRadialGradient(fl.x, fl.y, 0, fl.x, fl.y, fl.radius);
+          grad.addColorStop(0, `rgba(255, 255, 255, ${fl.alpha})`);
+          grad.addColorStop(0.45, fl.color);
+          grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+
+          fwCtx.save();
+          fwCtx.globalAlpha = Math.max(0, fl.alpha * 0.55);
+          fwCtx.fillStyle = grad;
+          fwCtx.beginPath();
+          fwCtx.arc(fl.x, fl.y, fl.radius, 0, Math.PI * 2);
+          fwCtx.fill();
+          fwCtx.restore();
+
+          fl.alpha -= 0.09;
+          fl.radius *= 1.08;
+          if (fl.alpha <= 0) flashes.splice(i, 1);
+        }
+
+        // Particelle con scia
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.prevX = p.x;
+          p.prevY = p.y;
+
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vx *= 0.975;
+          p.vy = p.vy * 0.975 + 0.065;
+          p.alpha -= p.decay;
+
+          if (p.alpha <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+
+          fwCtx.save();
+          fwCtx.globalAlpha = Math.max(0, p.alpha);
+          fwCtx.strokeStyle = p.color;
+          fwCtx.lineWidth = p.radius;
+          fwCtx.lineCap = "round";
+          fwCtx.shadowColor = p.color;
+          fwCtx.shadowBlur = p.isSpark ? 4 : 11;
+
+          fwCtx.beginPath();
+          fwCtx.moveTo(p.prevX, p.prevY);
+          fwCtx.lineTo(p.x, p.y);
+          fwCtx.stroke();
+          fwCtx.restore();
+        }
+
+        // Ritmo continuo di botti per coprire tutto il quadrato
+        const spawnChance = isFullscreen ? 0.14 : 0.11;
+        if (Math.random() < spawnChance) {
+          spawnBotto();
+        }
+
+        requestAnimationFrame(animateFireworks);
+      }
+
+      fwBox.addEventListener("click", function (e) {
+        const rect = fwBox.getBoundingClientRect();
+        const clickX = e.clientX - rect.left;
+        const clickY = e.clientY - rect.top;
+
+        if (!isFullscreen) {
+          isFullscreen = true;
+          fwBox.classList.add("fullscreen");
+          setTimeout(function () {
+            resizeFireworksCanvas();
+            spawnBotto(e.clientX, e.clientY);
+            spawnBotto();
+            spawnBotto();
+          }, 260);
+        } else {
+          spawnBotto(clickX, clickY);
+        }
+      });
+
+      fwBox.addEventListener("dblclick", function () {
+        if (isFullscreen) {
+          isFullscreen = false;
+          fwBox.classList.remove("fullscreen");
+          setTimeout(resizeFireworksCanvas, 260);
+        }
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && isFullscreen) {
+          isFullscreen = false;
+          fwBox.classList.remove("fullscreen");
+          setTimeout(resizeFireworksCanvas, 260);
+        }
+      });
+
+      window.addEventListener("resize", function () {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+        resizeFireworksCanvas();
+      });
+
+      function init() {
+        if (!document.getElementById("snow-canvas")) {
+          document.body.appendChild(canvas);
+          animateSnow();
+        }
+        if (!document.getElementById("gif-top-left")) {
+          document.body.appendChild(img);
+        }
+        if (!document.getElementById("fireworks-box")) {
+          document.body.appendChild(fwBox);
+          resizeFireworksCanvas();
+          // Raffica iniziale in tutto il quadrato
+          spawnBotto();
+          spawnBotto();
+          spawnBotto();
+          animateFireworks();
+        }
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
