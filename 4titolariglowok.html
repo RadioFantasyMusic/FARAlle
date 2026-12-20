@@ -1,0 +1,663 @@
+<html lang="it"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Box Arcobaleno + Particelle Arcobaleno + Audio + Ascolti</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: transparent;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    #snowCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 9990;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+
+    #snowCanvas.active {
+      opacity: 1;
+    }
+
+    .top-left-wrapper {
+      position: fixed;
+      top: 80px;
+      left: 15px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 14px;
+      z-index: 9999;
+    }
+
+    .boxes-row {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 10px;
+    }
+
+    @keyframes rainbowUltra {
+      0% {
+        background-position: 0% 50%;
+        filter: hue-rotate(0deg) saturate(2.3) contrast(1.25) brightness(1.15);
+      }
+      50% {
+        background-position: 100% 50%;
+        filter: hue-rotate(90deg) saturate(2.6) contrast(1.3) brightness(1.22);
+      }
+      100% {
+        background-position: 0% 50%;
+        filter: hue-rotate(360deg) saturate(2.3) contrast(1.25) brightness(1.15);
+      }
+    }
+
+    @keyframes glowGlowBorder {
+      0%, 100% {
+        box-shadow:
+          0 0 14px #ffffff,
+          0 0 28px #ff0055,
+          0 0 48px #ff7b00,
+          0 0 72px #00f0ff,
+          inset 0 0 18px rgba(255, 255, 255, 0.95);
+      }
+      33% {
+        box-shadow:
+          0 0 16px #ffffff,
+          0 0 32px #00ff44,
+          0 0 56px #00aaff,
+          0 0 78px #d500f9,
+          inset 0 0 20px rgba(255, 255, 255, 1);
+      }
+      66% {
+        box-shadow:
+          0 0 16px #ffffff,
+          0 0 32px #ffee00,
+          0 0 56px #ff003c,
+          0 0 78px #651fff,
+          inset 0 0 20px rgba(255, 255, 255, 1);
+      }
+    }
+
+    .rainbow-surface {
+      background:
+        linear-gradient(
+          115deg,
+          #ff0033 0%,
+          #ff6600 13%,
+          #ffee00 26%,
+          #00ff44 40%,
+          #00f5ff 54%,
+          #1e6bff 68%,
+          #b700ff 82%,
+          #ff0099 94%,
+          #ff0033 100%
+        );
+      background-size: 460% 460%;
+      animation: rainbowUltra 4.2s linear infinite, glowGlowBorder 1.8s ease-in-out infinite;
+    }
+
+    .name-box,
+    .snow-box,
+    .audio-box {
+      position: relative;
+      width: 95px;
+      height: 45px;
+      border-radius: 20px;
+      border: 2.5px solid #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+
+    /* Box Colori/Neve in alto a destra */
+    .snow-box {
+      position: fixed;
+      top: 80px;
+      right: 15px;
+      z-index: 9999;
+    }
+
+    /* Box Audio con cursore volume interno */
+    .audio-box {
+      position: fixed;
+      top: 80px;
+      right: 120px;
+      width: 140px;
+      height: 54px;
+      padding: 4px 9px;
+      flex-direction: column;
+      gap: 3px;
+      z-index: 9999;
+    }
+
+    .audio-top-row {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .volume-slider {
+      position: relative;
+      z-index: 3;
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.48);
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 0 12px #ffffff, 0 0 20px #00f0ff;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #ff00a6;
+      box-shadow: 0 0 10px #ffffff, 0 0 18px #ffe600;
+      cursor: pointer;
+    }
+
+    .volume-slider::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #ff00a6;
+      box-shadow: 0 0 10px #ffffff, 0 0 18px #ffe600;
+      cursor: pointer;
+    }
+
+    .name-box:hover,
+    .name-box.active-box,
+    .snow-box:hover,
+    .snow-box.snow-active,
+    .audio-box:hover,
+    .audio-box.audio-active {
+      transform: translateY(-2px) scale(1.06);
+      border-color: #ffffff;
+    }
+
+    .box-text {
+      position: relative;
+      z-index: 2;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #ffffff;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85), 0 0 10px rgba(255, 255, 255, 0.7);
+      user-select: none;
+    }
+
+    .volume-value {
+      position: relative;
+      z-index: 2;
+      font-size: 10px;
+      font-weight: 900;
+      color: #fff200;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 10px rgba(255, 242, 0, 0.95);
+      user-select: none;
+    }
+
+    /* Rettangolo Ascolti spostato ancora più a destra, sotto Audio */
+    .listeners-box {
+      position: fixed;
+      top: 148px;
+      right: 15px;
+      padding: 0 16px;
+      width: 215px;
+      height: 45px;
+      border-radius: 20px;
+      border: 2.5px solid #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      z-index: 9999;
+      user-select: none;
+    }
+
+    .listeners-text {
+      position: relative;
+      z-index: 2;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: #ffffff;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85), 0 0 10px rgba(255, 255, 255, 0.65);
+      white-space: nowrap;
+    }
+
+    .listeners-count-red {
+      color: #fff200;
+      font-weight: 900;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9), 0 0 12px rgba(255, 0, 120, 1);
+    }
+
+    .silver-star {
+      position: absolute;
+      z-index: 1;
+      color: #ffffff;
+      text-shadow: 0 0 4px #ffffff, 0 0 8px #ffe600;
+      pointer-events: none;
+      animation: twinkle var(--duration, 2.5s) infinite ease-in-out;
+      animation-delay: var(--delay, 0s);
+      opacity: 0.2;
+    }
+
+    @keyframes twinkle {
+      0%, 100% {
+        opacity: 0.2;
+        transform: scale(0.7) rotate(0deg);
+      }
+      50% {
+        opacity: 1;
+        transform: scale(1.25) rotate(25deg);
+      }
+    }
+
+    .dropdown-window {
+      position: relative;
+      width: 390px;
+      min-height: 190px;
+      padding: 22px 20px;
+      border-radius: 20px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 2.5px solid #ffffff;
+      color: #ffffff;
+      text-align: center;
+      overflow: hidden;
+
+      opacity: 0;
+      transform: translateY(-10px) scaleY(0.95);
+      transform-origin: top center;
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .dropdown-window.open {
+      opacity: 1;
+      transform: translateY(0) scaleY(1);
+      pointer-events: auto;
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      background: rgba(255, 255, 255, 0.25);
+      box-shadow: 0 0 14px #ffffff, 0 0 24px #00f0ff;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s, transform 0.2s;
+      z-index: 3;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.6);
+    }
+
+    .close-btn:hover {
+      background: rgba(255, 255, 255, 0.5);
+      transform: rotate(90deg);
+    }
+
+    .window-title {
+      position: relative;
+      z-index: 2;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      color: #ffffff;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
+    }
+
+    .window-divider {
+      position: relative;
+      z-index: 2;
+      height: 2px;
+      width: 75%;
+      margin: 0 auto 14px auto;
+      background: linear-gradient(90deg, transparent, #ffffff, transparent);
+      box-shadow: 0 0 12px #ffffff;
+    }
+
+    .window-content {
+      position: relative;
+      z-index: 2;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.6;
+      color: #ffffff;
+      text-shadow: 0 1px 5px rgba(0, 0, 0, 0.85);
+    }
+  </style>
+</head>
+<body>
+
+  <audio id="radioStream" preload="none" src="https://sp4.server89.com:7028/stream"></audio>
+  <canvas id="snowCanvas" width="828" height="622"></canvas>
+
+  <div class="top-left-wrapper">
+    <div class="boxes-row" id="boxesContainer">
+      <div class="name-box rainbow-surface" data-name="Trilly">
+        <span class="box-text">Trilly</span>
+      <span class="silver-star" style="top: 23px; left: 23px; font-size: 6.6px; --duration: 2.68s; --delay: 0.52s;">⋆</span><span class="silver-star" style="top: 9px; left: 8px; font-size: 6.3px; --duration: 1.89s; --delay: 1.32s;">✧</span><span class="silver-star" style="top: 12px; left: 48px; font-size: 6.8px; --duration: 1.93s; --delay: 0.09s;">✦</span><span class="silver-star" style="top: 19px; left: 69px; font-size: 7.1px; --duration: 2.92s; --delay: 1.95s;">★</span><span class="silver-star" style="top: 26px; left: 59px; font-size: 10.5px; --duration: 3.11s; --delay: 2.12s;">★</span><span class="silver-star" style="top: 26px; left: 66px; font-size: 6.6px; --duration: 1.69s; --delay: 0.76s;">✦</span><span class="silver-star" style="top: 24px; left: 39px; font-size: 6.5px; --duration: 2.23s; --delay: 2.32s;">✧</span><span class="silver-star" style="top: 23px; left: 64px; font-size: 6px; --duration: 2.90s; --delay: 0.99s;">✦</span><span class="silver-star" style="top: 17px; left: 36px; font-size: 8.6px; --duration: 1.72s; --delay: 0.09s;">⋆</span></div>
+      <div class="name-box rainbow-surface" data-name="Ferny">
+        <span class="box-text">Ferny</span>
+      <span class="silver-star" style="top: 19px; left: 21px; font-size: 9.9px; --duration: 3.16s; --delay: 1.27s;">★</span><span class="silver-star" style="top: 19px; left: 14px; font-size: 8.4px; --duration: 3.31s; --delay: 2.04s;">✧</span><span class="silver-star" style="top: 34px; left: 82px; font-size: 8.5px; --duration: 2.31s; --delay: 0.68s;">✦</span><span class="silver-star" style="top: 36px; left: 41px; font-size: 6.4px; --duration: 2.19s; --delay: 0.33s;">★</span><span class="silver-star" style="top: 5px; left: 77px; font-size: 8.4px; --duration: 1.78s; --delay: 1.79s;">★</span><span class="silver-star" style="top: 23px; left: 58px; font-size: 7.2px; --duration: 1.99s; --delay: 0.94s;">★</span><span class="silver-star" style="top: 12px; left: 51px; font-size: 10.6px; --duration: 2.85s; --delay: 0.39s;">✧</span><span class="silver-star" style="top: 22px; left: 50px; font-size: 7.7px; --duration: 2.84s; --delay: 0.77s;">✧</span><span class="silver-star" style="top: 29px; left: 3px; font-size: 9.6px; --duration: 3.07s; --delay: 0.84s;">✧</span></div>
+      <div class="name-box rainbow-surface" data-name="Cico">
+        <span class="box-text">Cico</span>
+      <span class="silver-star" style="top: 2px; left: 69px; font-size: 6.9px; --duration: 2.17s; --delay: 1.33s;">✦</span><span class="silver-star" style="top: 35px; left: 61px; font-size: 8.5px; --duration: 1.83s; --delay: 0.46s;">★</span><span class="silver-star" style="top: 21px; left: 2px; font-size: 6.9px; --duration: 2.73s; --delay: 2.22s;">✦</span><span class="silver-star" style="top: 22px; left: 85px; font-size: 7.1px; --duration: 1.55s; --delay: 2.09s;">✦</span><span class="silver-star" style="top: 13px; left: 61px; font-size: 8.2px; --duration: 2.11s; --delay: 0.50s;">★</span><span class="silver-star" style="top: 16px; left: 61px; font-size: 8.6px; --duration: 2.91s; --delay: 1.12s;">✦</span><span class="silver-star" style="top: 14px; left: 24px; font-size: 10.3px; --duration: 1.71s; --delay: 0.52s;">✦</span><span class="silver-star" style="top: 25px; left: 79px; font-size: 9.5px; --duration: 2.72s; --delay: 2.33s;">★</span><span class="silver-star" style="top: 23px; left: 60px; font-size: 10.2px; --duration: 2.11s; --delay: 0.44s;">★</span></div>
+      <div class="name-box rainbow-surface" data-name="Jaguaro">
+        <span class="box-text">Jaguaro</span>
+      <span class="silver-star" style="top: 26px; left: 31px; font-size: 7.7px; --duration: 2.49s; --delay: 2.35s;">✦</span><span class="silver-star" style="top: 29px; left: 47px; font-size: 8.4px; --duration: 2.71s; --delay: 2.20s;">✧</span><span class="silver-star" style="top: 4px; left: 3px; font-size: 8px; --duration: 2.25s; --delay: 1.29s;">★</span><span class="silver-star" style="top: 19px; left: 73px; font-size: 9.6px; --duration: 2.61s; --delay: 1.55s;">★</span><span class="silver-star" style="top: 6px; left: 3px; font-size: 8.9px; --duration: 3.28s; --delay: 0.00s;">★</span><span class="silver-star" style="top: 31px; left: 82px; font-size: 10.4px; --duration: 3.01s; --delay: 0.00s;">⋆</span><span class="silver-star" style="top: 3px; left: 44px; font-size: 7.7px; --duration: 1.76s; --delay: 2.45s;">✧</span><span class="silver-star" style="top: 22px; left: 17px; font-size: 10.4px; --duration: 3.45s; --delay: 0.65s;">⋆</span><span class="silver-star" style="top: 13px; left: 20px; font-size: 8px; --duration: 1.98s; --delay: 1.54s;">✧</span></div>
+    </div>
+
+    <div class="dropdown-window rainbow-surface" id="dropdownWindow">
+      <button class="close-btn" id="closeWindow" title="Chiudi">✕</button>
+      <h2 class="window-title" id="windowTitle">Cico</h2>
+      <div class="window-divider"></div>
+      <div class="window-content" id="windowBody">Benvenuti nello spazio di <strong>Cico</strong>.<br>Ritmo, divertimento e compagnia ogni giorno!</div>
+    <span class="silver-star" style="top: 166px; left: 251px; font-size: 7.8px; --duration: 2.99s; --delay: 1.73s;">⋆</span><span class="silver-star" style="top: 33px; left: 343px; font-size: 9.7px; --duration: 2.34s; --delay: 2.40s;">★</span><span class="silver-star" style="top: 23px; left: 247px; font-size: 7.4px; --duration: 3.01s; --delay: 1.36s;">⋆</span><span class="silver-star" style="top: 43px; left: 350px; font-size: 6.3px; --duration: 2.01s; --delay: 1.09s;">⋆</span><span class="silver-star" style="top: 14px; left: 152px; font-size: 7.9px; --duration: 2.83s; --delay: 1.74s;">✦</span><span class="silver-star" style="top: 115px; left: 208px; font-size: 9.7px; --duration: 2.92s; --delay: 0.34s;">⋆</span><span class="silver-star" style="top: 103px; left: 71px; font-size: 10.9px; --duration: 2.07s; --delay: 0.44s;">✧</span><span class="silver-star" style="top: 57px; left: 80px; font-size: 10.1px; --duration: 1.95s; --delay: 1.83s;">✦</span><span class="silver-star" style="top: 48px; left: 31px; font-size: 10.8px; --duration: 2.74s; --delay: 1.82s;">✧</span><span class="silver-star" style="top: 144px; left: 352px; font-size: 10.5px; --duration: 2.89s; --delay: 1.09s;">★</span><span class="silver-star" style="top: 126px; left: 203px; font-size: 9.5px; --duration: 3.12s; --delay: 1.73s;">✦</span><span class="silver-star" style="top: 138px; left: 337px; font-size: 9px; --duration: 3.07s; --delay: 0.32s;">✦</span><span class="silver-star" style="top: 82px; left: 302px; font-size: 7.5px; --duration: 3.03s; --delay: 0.73s;">⋆</span><span class="silver-star" style="top: 146px; left: 362px; font-size: 9.4px; --duration: 2.03s; --delay: 0.86s;">⋆</span><span class="silver-star" style="top: 153px; left: 32px; font-size: 9.6px; --duration: 2.46s; --delay: 0.34s;">✧</span><span class="silver-star" style="top: 126px; left: 314px; font-size: 6.2px; --duration: 1.78s; --delay: 2.49s;">⋆</span><span class="silver-star" style="top: 127px; left: 206px; font-size: 10.8px; --duration: 2.44s; --delay: 0.52s;">✧</span><span class="silver-star" style="top: 165px; left: 65px; font-size: 9px; --duration: 2.55s; --delay: 0.68s;">⋆</span><span class="silver-star" style="top: 44px; left: 197px; font-size: 8.4px; --duration: 2.03s; --delay: 2.38s;">⋆</span><span class="silver-star" style="top: 120px; left: 284px; font-size: 10.1px; --duration: 3.25s; --delay: 1.74s;">⋆</span></div>
+  </div>
+
+  <!-- Box Audio con cursore volume interno -->
+  <div class="audio-box rainbow-surface" id="audioToggleBtn" title="Attiva / Disattiva Audio">
+    <div class="audio-top-row">
+      <span class="box-text">Audio</span>
+      <span class="volume-value" id="volumeValue">80%</span>
+    </div>
+    <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="80" aria-label="Volume audio">
+  <span class="silver-star" style="top: 29px; left: 47px; font-size: 8.4px; --duration: 1.98s; --delay: 1.51s;">★</span><span class="silver-star" style="top: 21px; left: 55px; font-size: 9.7px; --duration: 2.78s; --delay: 0.38s;">⋆</span><span class="silver-star" style="top: 6px; left: 81px; font-size: 10px; --duration: 3.38s; --delay: 1.40s;">✧</span><span class="silver-star" style="top: 3px; left: 110px; font-size: 10.7px; --duration: 1.80s; --delay: 0.55s;">★</span><span class="silver-star" style="top: 32px; left: 66px; font-size: 9.8px; --duration: 3.29s; --delay: 2.19s;">⋆</span><span class="silver-star" style="top: 9px; left: 30px; font-size: 8.9px; --duration: 1.58s; --delay: 0.16s;">★</span><span class="silver-star" style="top: 17px; left: 12px; font-size: 7.5px; --duration: 2.76s; --delay: 0.81s;">✧</span><span class="silver-star" style="top: 23px; left: 47px; font-size: 7.7px; --duration: 1.85s; --delay: 0.48s;">⋆</span><span class="silver-star" style="top: 45px; left: 27px; font-size: 7.9px; --duration: 2.88s; --delay: 0.12s;">★</span></div>
+
+  <!-- Box Colori in alto a destra -->
+  <div class="snow-box rainbow-surface" id="snowToggleBtn" title="Attiva / Disattiva Colori Arcobaleno">
+    <span class="box-text">Colori</span>
+  <span class="silver-star" style="top: 31px; left: 78px; font-size: 10.7px; --duration: 2.84s; --delay: 1.96s;">★</span><span class="silver-star" style="top: 28px; left: 53px; font-size: 9.3px; --duration: 2.57s; --delay: 1.97s;">✦</span><span class="silver-star" style="top: 3px; left: 77px; font-size: 7.3px; --duration: 2.06s; --delay: 1.84s;">★</span><span class="silver-star" style="top: 28px; left: 36px; font-size: 8.3px; --duration: 2.74s; --delay: 0.28s;">✧</span><span class="silver-star" style="top: 12px; left: 66px; font-size: 10.5px; --duration: 2.31s; --delay: 1.94s;">★</span><span class="silver-star" style="top: 5px; left: 32px; font-size: 6.8px; --duration: 1.53s; --delay: 0.19s;">★</span><span class="silver-star" style="top: 24px; left: 30px; font-size: 7.5px; --duration: 3.27s; --delay: 1.91s;">✧</span><span class="silver-star" style="top: 14px; left: 34px; font-size: 8.8px; --duration: 1.97s; --delay: 2.14s;">★</span><span class="silver-star" style="top: 2px; left: 28px; font-size: 10.6px; --duration: 2.94s; --delay: 0.96s;">✦</span></div>
+
+  <!-- Box Ascolti spostato ancora più a destra sotto Audio -->
+  <div class="listeners-box rainbow-surface" id="listenersBox">
+    <span class="listeners-text">Ci sono <span class="listeners-count-red" id="listenersCount">[30]</span> Ascoltatori</span>
+  <span class="silver-star" style="top: 3px; left: 49px; font-size: 8.6px; --duration: 2.43s; --delay: 1.84s;">⋆</span><span class="silver-star" style="top: 34px; left: 193px; font-size: 10.8px; --duration: 2.48s; --delay: 2.04s;">✦</span><span class="silver-star" style="top: 16px; left: 60px; font-size: 6.7px; --duration: 3.07s; --delay: 1.14s;">★</span><span class="silver-star" style="top: 22px; left: 28px; font-size: 6.9px; --duration: 2.28s; --delay: 0.65s;">⋆</span><span class="silver-star" style="top: 30px; left: 37px; font-size: 6.4px; --duration: 1.84s; --delay: 0.78s;">✦</span><span class="silver-star" style="top: 8px; left: 171px; font-size: 6.5px; --duration: 3.07s; --delay: 0.28s;">✦</span><span class="silver-star" style="top: 9px; left: 128px; font-size: 10.8px; --duration: 2.93s; --delay: 1.14s;">✦</span><span class="silver-star" style="top: 20px; left: 159px; font-size: 9.7px; --duration: 2.24s; --delay: 0.31s;">★</span><span class="silver-star" style="top: 4px; left: 123px; font-size: 8.7px; --duration: 3.02s; --delay: 0.90s;">✦</span><span class="silver-star" style="top: 16px; left: 185px; font-size: 9.5px; --duration: 1.70s; --delay: 1.01s;">✧</span><span class="silver-star" style="top: 16px; left: 68px; font-size: 7.5px; --duration: 2.17s; --delay: 1.83s;">✦</span><span class="silver-star" style="top: 17px; left: 139px; font-size: 10.5px; --duration: 3.40s; --delay: 1.45s;">★</span></div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const boxes = document.querySelectorAll(".name-box");
+      const audioToggleBtn = document.getElementById("audioToggleBtn");
+      const volumeSlider = document.getElementById("volumeSlider");
+      const volumeValue = document.getElementById("volumeValue");
+      const radioStream = document.getElementById("radioStream");
+      const snowToggleBtn = document.getElementById("snowToggleBtn");
+      const listenersBox = document.getElementById("listenersBox");
+      const listenersCountEl = document.getElementById("listenersCount");
+      const dropdownWindow = document.getElementById("dropdownWindow");
+      const windowTitle = document.getElementById("windowTitle");
+      const windowBody = document.getElementById("windowBody");
+      const closeWindowBtn = document.getElementById("closeWindow");
+
+      const starSymbols = ["✦", "★", "✧", "⋆"];
+      let currentOpenName = null;
+
+      const profiles = {
+        "Trilly": "Benvenuti nello spazio di <strong>Trilly</strong>.<br>Musica, passione ed energia in diretta!",
+        "Ferny": "Benvenuti nello spazio di <strong>Ferny</strong>.<br>Emozioni, dediche e grande musica insieme.",
+        "Cico": "Benvenuti nello spazio di <strong>Cico</strong>.<br>Ritmo, divertimento e compagnia ogni giorno.",
+        "Jaguaro": "Benvenuti nello spazio di <strong>Jaguaro</strong>.<br>Sorrisi, simpatia e le migliori selezioni musicali!"
+      };
+
+      function populateStars(element, count, maxWidth, maxHeight) {
+        for (let i = 0; i < count; i++) {
+          const star = document.createElement("span");
+          star.classList.add("silver-star");
+          star.textContent = starSymbols[Math.floor(Math.random() * starSymbols.length)];
+
+          const topPos = Math.floor(Math.random() * (maxHeight - 10)) + 2;
+          const leftPos = Math.floor(Math.random() * (maxWidth - 10)) + 2;
+          const size = (Math.random() * 5 + 6).toFixed(1);
+          const duration = (Math.random() * 2 + 1.5).toFixed(2);
+          const delay = (Math.random() * 2.5).toFixed(2);
+
+          star.style.top = `${topPos}px`;
+          star.style.left = `${leftPos}px`;
+          star.style.fontSize = `${size}px`;
+          star.style.setProperty("--duration", `${duration}s`);
+          star.style.setProperty("--delay", `${delay}s`);
+
+          element.appendChild(star);
+        }
+      }
+
+      boxes.forEach((box) => {
+        populateStars(box, 9, 95, 45);
+
+        box.addEventListener("click", () => {
+          const personName = box.getAttribute("data-name");
+
+          if (dropdownWindow.classList.contains("open") && currentOpenName === personName) {
+            closePanel();
+            return;
+          }
+
+          boxes.forEach(b => b.classList.remove("active-box"));
+          box.classList.add("active-box");
+
+          currentOpenName = personName;
+          windowTitle.textContent = personName;
+          windowBody.innerHTML = profiles[personName] || "";
+          dropdownWindow.classList.add("open");
+        });
+      });
+
+      populateStars(audioToggleBtn, 9, 140, 54);
+      populateStars(snowToggleBtn, 9, 95, 45);
+      populateStars(listenersBox, 12, 215, 45);
+      populateStars(dropdownWindow, 20, 390, 190);
+
+      function closePanel() {
+        dropdownWindow.classList.remove("open");
+        boxes.forEach(b => b.classList.remove("active-box"));
+        currentOpenName = null;
+      }
+
+      closeWindowBtn.addEventListener("click", closePanel);
+
+      /* --- GESTIONE AUDIO STREAMING + CURSORE VOLUME --- */
+      let isAudioPlaying = false;
+      const streamUrl = "https://sp4.server89.com:7028/stream";
+
+      radioStream.volume = volumeSlider.value / 100;
+
+      volumeSlider.addEventListener("click", (e) => {
+        e.stopPropagation();
+      });
+
+      volumeSlider.addEventListener("mousedown", (e) => {
+        e.stopPropagation();
+      });
+
+      volumeSlider.addEventListener("input", (e) => {
+        e.stopPropagation();
+        const val = Number(volumeSlider.value);
+        radioStream.volume = val / 100;
+        volumeValue.textContent = `${val}%`;
+      });
+
+      audioToggleBtn.addEventListener("click", () => {
+        if (!isAudioPlaying) {
+          radioStream.src = `${streamUrl}?t=${Date.now()}`;
+          radioStream.volume = volumeSlider.value / 100;
+          radioStream.play().then(() => {
+            isAudioPlaying = true;
+            audioToggleBtn.classList.add("audio-active");
+          }).catch(() => {
+            isAudioPlaying = false;
+            audioToggleBtn.classList.remove("audio-active");
+          });
+        } else {
+          radioStream.pause();
+          radioStream.src = "";
+          isAudioPlaying = false;
+          audioToggleBtn.classList.remove("audio-active");
+        }
+      });
+
+      /* --- AGGIORNAMENTO ASCOLTI DA SHOUTCAST JSON --- */
+      const statsUrl = "https://sp4.server89.com:7028/stats?json=1";
+
+      async function fetchListeners() {
+        try {
+          const response = await fetch(statsUrl, { cache: "no-store" });
+          if (!response.ok) throw new Error("Errore rete");
+          const data = await response.json();
+          const currentListeners = data.currentlisteners ?? data.unique ?? 0;
+          listenersCountEl.textContent = `[${currentListeners}]`;
+        } catch (err) {
+          const cbName = "shoutcastCb_" + Date.now();
+          const script = document.createElement("script");
+          window[cbName] = function (data) {
+            const currentListeners = data && (data.currentlisteners ?? data.unique ?? 0);
+            listenersCountEl.textContent = `[${currentListeners}]`;
+            delete window[cbName];
+            if (script.parentNode) script.parentNode.removeChild(script);
+          };
+          script.src = `${statsUrl}&callback=${cbName}`;
+          script.onerror = () => {
+            delete window[cbName];
+            if (script.parentNode) script.parentNode.removeChild(script);
+          };
+          document.body.appendChild(script);
+        }
+      }
+
+      fetchListeners();
+      setInterval(fetchListeners, 15000);
+
+      /* --- GESTIONE EFFETTO PARTICELLE ARCOBALENO --- */
+      const canvas = document.getElementById("snowCanvas");
+      const ctx = canvas.getContext("2d");
+      let snowActive = false;
+      let animationFrameId = null;
+      let particles = [];
+
+      const rainbowColors = [
+        "#ff0033", "#ff6600", "#ffee00", "#00ff44",
+        "#00f5ff", "#1e6bff", "#b700ff", "#ff0099", "#ffffff"
+      ];
+
+      function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+
+      function createParticles(count) {
+        particles = [];
+        for (let i = 0; i < count; i++) {
+          const color = rainbowColors[Math.floor(Math.random() * rainbowColors.length)];
+          particles.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            radius: Math.random() * 3.5 + 1.5,
+            speedY: Math.random() * 1.6 + 0.6,
+            speedX: Math.random() * 1.0 - 0.5,
+            opacity: Math.random() * 0.7 + 0.3,
+            color: color
+          });
+        }
+      }
+
+      function updateAndDrawParticles() {
+        if (!snowActive) return;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = p.opacity;
+          ctx.shadowBlur = 18;
+          ctx.shadowColor = p.color;
+          ctx.fill();
+
+          p.y += p.speedY;
+          p.x += p.speedX + Math.sin(p.y * 0.015) * 0.4;
+
+          if (p.y > canvas.height) {
+            p.y = -6;
+            p.x = Math.random() * canvas.width;
+          }
+          if (p.x > canvas.width) p.x = 0;
+          if (p.x < 0) p.x = canvas.width;
+        }
+        ctx.globalAlpha = 1;
+
+        animationFrameId = requestAnimationFrame(updateAndDrawParticles);
+      }
+
+      snowToggleBtn.addEventListener("click", () => {
+        snowActive = !snowActive;
+
+        if (snowActive) {
+          snowToggleBtn.classList.add("snow-active");
+          canvas.classList.add("active");
+          if (particles.length === 0) {
+            createParticles(160);
+          }
+          updateAndDrawParticles();
+        } else {
+          snowToggleBtn.classList.remove("snow-active");
+          canvas.classList.remove("active");
+          cancelAnimationFrame(animationFrameId);
+          setTimeout(() => {
+            if (!snowActive) ctx.clearRect(0, 0, canvas.width, canvas.height);
+          }, 500);
+        }
+      });
+    });
+  </script>
+
+
+</body></html>
